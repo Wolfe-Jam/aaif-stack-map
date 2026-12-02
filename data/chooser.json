@@ -1,0 +1,10 @@
+{
+  "question": "What are you working on?",
+  "answers": [
+    { "label": "An agent that works in a code repository", "flow": "coding" },
+    { "label": "An app that calls models from more than one provider", "flow": "model" },
+    { "label": "Agents that hand work to other agents", "flow": "a2a" },
+    { "label": "One place to route agent traffic to models and tools", "flow": "gateway" },
+    { "label": "Training an agent in an environment, then serving it", "flow": "train" }
+  ]
+}

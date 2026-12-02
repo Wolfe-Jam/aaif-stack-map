@@ -22,6 +22,7 @@ bunx tsc --noEmit        # typecheck the verify script
 - `data/projects.json`: the ten projects (stage, docs, repository, technical committee name) plus the two outside nodes, "Your app" and "Models".
 - `data/links.json`: every line on the map. `kind` is `documented`, `example` or `seam`.
 - `data/flows.json`: the guided flows. Each step names a link id.
+- `data/chooser.json`: "Which flow is mine?", one question whose answers each play a flow. Every flow needs an answer; the verify script checks it.
 - `index.html`: the page. It reads the three data files. A few sentences on it state counts and dates; CONTRIBUTING lists them.
 - `scripts/verify.ts`: checks every claim against the source repositories.
 - `assets/`: the link card (`og.png`, a picture of the map) and the icons. The card goes stale when projects or links change.

@@ -9,6 +9,7 @@ A community map by James Wolfe, AAIF Ambassador, built from each project's own d
 - **10 projects** in five layers: context, agents & apps, protocols, gateways, and run & train. The list matches [aaif.io/projects](https://aaif.io/projects); stages come from the [technical committee table](https://github.com/aaif/technical-committee).
 - **16 documented links, 1 example and 2 open seams.** A documented link is stated in a project's docs. An example is a mention only. An open seam is an overlap no document settles.
 - **5 flows** that step through how the projects work together: a coding agent at work, through the gateway, agents talking to agents, train then serve, and an app calls a model.
+- **Which flow is mine?** One question, five answers: each answer lights a flow's path on the map and steps through it.
 - **Docs and repository** for each project, one click from its panel.
 
 ## Confirm your project

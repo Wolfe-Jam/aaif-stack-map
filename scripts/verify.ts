@@ -35,6 +35,7 @@ const readJson = <T>(file: string): T => JSON.parse(readFileSync(join(ROOT, "dat
 const { nodes } = readJson<{ nodes: Node[] }>("projects.json");
 const { links } = readJson<{ links: Link[] }>("links.json");
 const { flows } = readJson<{ flows: Record<string, Flow> }>("flows.json");
+const chooser = readJson<{ question: string; answers: { label: string; flow: string }[] }>("chooser.json");
 
 const results: Result[] = [];
 const record = (tier: Tier, name: string, pass: boolean, detail = ""): void => { results.push({ tier, name, pass, detail }); };
@@ -96,6 +97,10 @@ for (const [key, f] of Object.entries(flows)) {
   const missing = f.steps.map(s => s.link).filter(id => !linkIds.has(id));
   record(3, `flow ${key}: every step names a link`, missing.length === 0, missing.length ? `unknown: ${missing.join(", ")}` : `${f.steps.length} steps`);
 }
+// data/chooser.json: "Which flow is mine?" Every answer plays a real flow, and every flow has an answer.
+for (const a of chooser.answers) record(3, `chooser "${a.label}": plays a real flow`, a.flow in flows, a.flow);
+const unanswered = Object.keys(flows).filter(k => !chooser.answers.some(a => a.flow === k));
+record(3, "chooser: every flow has an answer", unanswered.length === 0, unanswered.length ? `no answer for: ${unanswered.join(", ")}` : `${chooser.answers.length} answers`);
 for (const p of projects) {
   // origin and joined are optional: shown only where a cited source states them (AGENTS.md rule 7).
   const gaps = (["repo", "docs", "stage", "committeeName"] as const).filter(k => !p[k]);
