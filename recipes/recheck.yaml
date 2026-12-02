@@ -22,6 +22,9 @@ prompt: |
        update the repo in data/links.json (and data/projects.json); if it is gone, report it.
      - Stage mismatch: update the stage in data/projects.json to the committee table's value.
      - Project missing from the map, or count mismatch: do not add the project yourself. Report it.
+     - Lesson step fails (with --lessons): run the step by hand in an empty folder. If a pinned tool's output
+       changed, update that step's `try` or `expect` in data/lessons.json to what the tool now prints, and say
+       why. Never loosen an `expect` to make it pass. A cited quote that is gone is fixed like a link quote.
   4. Run `bun scripts/verify.ts` again and report the full output.
   5. Summarize each change: the test that failed, the file you changed, and the quote or table row that justifies it.
      Do not commit; leave the changes for review.

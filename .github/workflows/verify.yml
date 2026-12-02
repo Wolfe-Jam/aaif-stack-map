@@ -21,10 +21,12 @@ jobs:
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
+      # The lessons run with npx (Node is on the runner) and uvx
+      - uses: astral-sh/setup-uv@v6
       - run: bunx tsc --noEmit
       - name: Verify every claim against the source repositories
         id: verify
-        run: bun scripts/verify.ts --json report.json | tee verify.txt
+        run: bun scripts/verify.ts --lessons --json report.json | tee verify.txt
         shell: bash -o pipefail {0}
       - name: Open an issue when the scheduled check finds drift
         if: failure() && steps.verify.outcome == 'failure' && github.event_name == 'schedule'
