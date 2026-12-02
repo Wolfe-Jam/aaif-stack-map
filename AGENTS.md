@@ -14,6 +14,7 @@ Bun: CI uses 1.4.4; Bun 1.3 can't read `bun.lock`.
 bun install              # dev dependencies only: TypeScript and Bun's types
 bunx serve .             # serve the page, then open the address it prints (opening index.html as a file won't load the data)
 bun scripts/verify.ts    # check every claim against the source repositories
+bun scripts/verify.ts --lessons   # also run every lesson step (needs Node and uv; a few minutes)
 bunx tsc --noEmit        # typecheck the verify script
 ```
 
@@ -22,8 +23,9 @@ bunx tsc --noEmit        # typecheck the verify script
 - `data/projects.json`: the ten projects (stage, docs, repository, technical committee name) plus the two outside nodes, "Your app" and "Models".
 - `data/links.json`: every line on the map. `kind` is `documented`, `example` or `seam`.
 - `data/flows.json`: the guided flows. Each step names a link id.
+- `data/lessons.json`: lessons on the flows. A lesson's key is a flow; each step is keyed by one of the flow's link ids and gives the commands to run (`try`), a line of what they print (`expect`), a note, and any facts it cites (`cite`, quoted from the source like a link). The page shows each as a Try it block. `bun scripts/verify.ts --lessons` runs every step in a fresh folder; CI runs it.
 - `data/chooser.json`: "Which flow is mine?", one question whose answers each play a flow. Every flow needs an answer; the verify script checks it.
-- `index.html`: the page. It reads the four data files. The page works without the chooser's (its button is left out); the verify script still requires it. A few sentences on it state counts and dates; CONTRIBUTING lists them.
+- `index.html`: the page. It reads the five data files. The page works without the chooser's (its button is left out) or the lessons' (no Try it blocks); the verify script requires both. A few sentences on it state counts and dates; CONTRIBUTING lists them.
 - `scripts/verify.ts`: checks every claim against the source repositories.
 - `assets/`: the link card (`og.png`, a picture of the map) and the icons. The card goes stale when projects or links change.
 - `project.faf`: the repository's facts (what it is, who it's for, stack, hosting, how it works) as structured YAML, for agents that read it.

@@ -126,6 +126,11 @@ blockquote.seamq { border-color: var(--seam); }
 a { color: var(--accent); }
 .tier { font: 600 10px/1 var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .tier .newtag { color: var(--new); margin-left: 6px; }
+.try { margin: 14px 0; padding: 12px 12px 10px; border: 1px solid var(--rule); border-radius: 6px; background: var(--ground); }
+.try .sub { margin: 0 0 6px; }
+.try pre { margin: 0 0 8px; padding: 10px; overflow-x: auto; font: 400 12px/1.5 var(--mono); background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px; white-space: pre; }
+.try p { margin: 6px 0 0; font-size: 13px; }
+.try code { font: 400 12px var(--mono); }
 .stepper { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .stepper .count { font: 500 13px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
 
@@ -218,6 +223,9 @@ a { color: var(--accent); }
   let P, L, F;
   // The chooser is optional: without its file the map still works and its button is left out.
   const chooserData = load('chooser.json').catch(() => null);
+  // Lessons are optional too: a flow with one shows a Try it block on each step.
+  let LESSONS = {};
+  const lessonsReady = load('lessons.json').then(d => { LESSONS = (d && d.lessons) || {}; }).catch(() => {});
   try { [P, L, F] = await Promise.all([load('projects.json'), load('links.json'), load('flows.json')]); }
   catch (err) { document.getElementById('panel').innerHTML = '<h2>Map data did not load</h2><p>Serve this folder over HTTP (for example <code>bunx serve .</code>) instead of opening the file directly.</p>'; throw err; }
   const NODES = P.nodes.map(n => ({ ...n, ext: !!n.outside, repo: n.repo ? 'https://github.com/' + n.repo : undefined }));
@@ -338,6 +346,15 @@ a { color: var(--accent); }
     document.querySelectorAll('[data-flow]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.flow === key)));
   }
   // focusStepper: after a step, keep keyboard focus on the stepper instead of losing it to the page.
+  // "Try it": the lesson step for this link, if the flow has a lesson. CI runs every step (verify --lessons).
+  function tryIt(key, eid, last) {
+    const L = LESSONS[key], st = L && L.steps && L.steps[eid];
+    if (!st || typeof st.try !== 'string') return '';
+    const first = FLOWS[key].steps[0][0] === eid;
+    const fin = last && L.finally && L.finally.try ? `<p class="sub" style="margin-top:12px">${esc(L.finally.label || 'Then')}</p><pre><code>${esc(L.finally.try)}</code></pre><p>${esc(L.finally.note || '')}</p>` : '';
+    return `<div class="try"><p class="sub">Try it</p>${first && L.needs ? `<p style="margin:0 0 8px">${esc(L.needs)}</p>` : ''}<pre><code>${esc(st.try)}</code></pre>` +
+      `<p>You should see: <code>${esc(st.expect || '')}</code></p>${st.note ? `<p>${esc(st.note)}</p>` : ''}${fin}</div>`;
+  }
   function renderFlow(focusStepper) {
     const f = FLOWS[flow], [eid, caption] = f.steps[step], e = EDGES.find(x => x.id === eid);
     if (e.seam && !seamsBox.checked) { seamsBox.checked = true; applySeams(); }
@@ -346,13 +363,15 @@ a { color: var(--accent); }
     highlight(nodes, seen);
     EDGES.forEach(x => edgeEls[x.id].path.classList.toggle('dim', !seen.includes(x.id)));
     edgeEls[eid].path.classList.add('on');
-    panel.innerHTML = `<p class="sub">Flow · step ${step + 1} of ${f.steps.length}</p><h2>${esc(f.name)}</h2><p>${esc(caption)}</p><ul class="links">${edgeItem(e)}</ul>` +
+    panel.innerHTML = `<p class="sub">Flow · step ${step + 1} of ${f.steps.length}</p><h2>${esc(f.name)}</h2><p>${esc(caption)}</p><ul class="links">${edgeItem(e)}</ul>` + tryIt(flow, eid, step === f.steps.length - 1) +
       `<div class="stepper"><button type="button" id="prev" ${step === 0 ? 'disabled' : ''}>Back</button><button type="button" id="next">${step === f.steps.length - 1 ? 'Start over' : 'Next'}</button><span class="count">${step + 1}/${f.steps.length}</span></div>`;
     document.getElementById('prev').onclick = () => { if (step > 0) { step--; renderFlow(true); } };
     document.getElementById('next').onclick = () => { step = step === f.steps.length - 1 ? 0 : step + 1; renderFlow(true); };
     if (focusStepper) document.getElementById('next').focus();
   }
   document.querySelectorAll('[data-flow]').forEach(b => b.addEventListener('click', () => { setFlow(b.dataset.flow); renderFlow(true); reveal(); }));
+  // Lessons can arrive after a flow is already open: redraw it once, so its Try it block appears.
+  lessonsReady.then(() => { if (flow) renderFlow(false); });
 
   // The chooser: pointing at (or tabbing to) an answer lights that flow's whole path; choosing it plays the flow.
   // A preview only highlights: it never changes the "Show open seams" setting (a hidden seam stays hidden).
