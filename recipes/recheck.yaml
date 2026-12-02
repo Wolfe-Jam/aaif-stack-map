@@ -3,7 +3,7 @@ title: Recheck the AAIF stack map
 description: Runs the verify script against every AAIF project repository, explains any drift, and proposes data-file fixes backed by quotes from the projects' own documentation.
 instructions: |
   You are maintaining the AAIF stack map in this repository. Read AGENTS.md first and follow it.
-  The map's claims live in data/projects.json, data/links.json and data/flows.json.
+  The map's claims live in data/projects.json, data/links.json and data/flows.json; data/chooser.json has one answer per flow.
   Never invent a quote or a stage. Every fix must come from a file in the project's own repository,
   and stages come only from the aaif/technical-committee project table.
 prompt: |
@@ -15,6 +15,7 @@ prompt: |
        and `git -C .cache/repos/<owner>_<name> show HEAD:<path>`.
        If the project still states the link, update the quote and path in data/links.json.
        If it no longer does, remove the link and any flow step in data/flows.json that uses it.
+       If that empties a flow, remove the flow and its answer in data/chooser.json.
      - Source file not found: the file may have moved. Find the quote with `git grep` in the same repository
        and update the path in data/links.json.
      - Repository not reachable: it may have been renamed or moved. If GitHub redirects the old name,

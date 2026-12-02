@@ -23,7 +23,7 @@ bunx tsc --noEmit        # typecheck the verify script
 - `data/links.json`: every line on the map. `kind` is `documented`, `example` or `seam`.
 - `data/flows.json`: the guided flows. Each step names a link id.
 - `data/chooser.json`: "Which flow is mine?", one question whose answers each play a flow. Every flow needs an answer; the verify script checks it.
-- `index.html`: the page. It reads the three data files. A few sentences on it state counts and dates; CONTRIBUTING lists them.
+- `index.html`: the page. It reads the four data files; the chooser's is optional. A few sentences on it state counts and dates; CONTRIBUTING lists them.
 - `scripts/verify.ts`: checks every claim against the source repositories.
 - `assets/`: the link card (`og.png`, a picture of the map) and the icons. The card goes stale when projects or links change.
 - `project.faf`: the repository's facts (what it is, who it's for, stack, hosting, how it works) as structured YAML, for agents that read it.
@@ -46,7 +46,7 @@ bunx tsc --noEmit        # typecheck the verify script
 
 ## Before you finish
 
-Run `bun scripts/verify.ts`. Every test must pass, and report the full result, not a summary. If a quote no longer appears in its source, find the current wording in the same repository and update the quote and path; if the project no longer states the link at all, remove the link and any flow step that uses it.
+Run `bun scripts/verify.ts`. Every test must pass, and report the full result, not a summary. If a quote no longer appears in its source, find the current wording in the same repository and update the quote and path; if the project no longer states the link at all, remove the link and any flow step that uses it. If that empties a flow, remove the flow and its answer in `data/chooser.json`.
 
 ## Commits
 

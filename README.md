@@ -52,7 +52,7 @@ The script clones each source repository (shallow, into `.cache/repos`) and runs
 | --- | --- |
 | 1 · Sources | Every source repository is reachable, every source file exists, and every quote still appears in its file. |
 | 2 · Stages | Every stage matches the technical committee table, and the map has exactly the projects the table lists. |
-| 3 · Data | The data files are consistent: unique ids, links between real nodes, flow steps that name real links, complete project records. |
+| 3 · Data | The data files are consistent: unique ids, links between real nodes, flow steps that name real links, complete project records, and chooser answers that each play a real flow, one per flow. |
 
 It prints every test and exits non-zero if any fails. CI runs it on pushes to `main`, on pull requests and once a week; when the weekly run finds drift, it opens an issue labelled `drift`.
 
@@ -88,6 +88,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 | `data/projects.json` | Projects: stage, docs, repository, origin and date joined (only where a cited source states them), and map position |
 | `data/links.json` | Links: ends, kind, quote, source repository and path |
 | `data/flows.json` | Flows: ordered link ids with one caption each |
+| `data/chooser.json` | "Which flow is mine?": one question and one answer per flow |
 
 ## License
 

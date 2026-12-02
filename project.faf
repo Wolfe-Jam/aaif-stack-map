@@ -30,7 +30,7 @@ human_context:
   why: "One page for how the AAIF projects connect, every line backed by a project's own docs."
   where: "https://wolfe-jam.github.io/aaif-stack-map/ (source: github.com/Wolfe-Jam/aaif-stack-map)"
   when: "Built November 2026 against aaif.io/projects and the technical committee table; re-verified weekly in CI."
-  how: "A static page reads three JSON files (projects, links, flows). scripts/verify.ts clones each source repository and checks every quote, stage and data reference, on every push and weekly, opening a drift issue when one fails. Claims live in data, not code."
+  how: "A static page reads four JSON files (projects, links, flows, and the chooser's question). scripts/verify.ts clones each source repository and checks every quote, stage and data reference, on every push and weekly, opening a drift issue when one fails. Claims live in data, not code."
 monorepo:
   packages_count: slotignored
   build_orchestrator: slotignored
