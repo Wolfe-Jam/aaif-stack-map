@@ -6,7 +6,7 @@ The map makes one kind of claim: a project's own documentation states a link to 
 
 A path is a route through the map that shows how projects work together. [Open a path issue](https://github.com/Wolfe-Jam/aaif-stack-map/issues/new?template=share-a-path.yml) with the steps in order. A path can use only links the map has; if it needs a new one, propose that link too.
 
-To add a path yourself, add a flow to `data/flows.json`. Each step names a link id and gives one sentence of caption. The page adds its button.
+To add a path yourself, add a flow to `data/flows.json`. Each step names a link id and gives one sentence of caption. The page adds its button. Then add an answer for it to `data/chooser.json` ("Which flow is mine?"); the verify script fails while a flow has no answer.
 
 ## Propose a link
 
@@ -28,7 +28,7 @@ If you work on one of the projects, open its "Check your details" issue. Its con
 
 A few sentences hold numbers the data can change. When your change makes one wrong, update it in the same pull request:
 
-- README, "What it shows": the counts of projects, links, examples, seams and flows.
+- README, "What it shows": the counts of projects, links, examples, seams and flows, and the chooser's answer count.
 - `assets/og.png`, the link card, is a picture of the map: if your change adds or removes a project or a line, say so in the pull request and the card will be redrawn.
 - `index.html`: the line under the title (project count and month), "MCP is the hub" and "MCP sits in the middle" (how many projects link to MCP), the stage lists and the committee table's date, and the overview's sentence about links added in a check.
 

@@ -9,6 +9,7 @@ A community map by James Wolfe, AAIF Ambassador, built from each project's own d
 - **10 projects** in five layers: context, agents & apps, protocols, gateways, and run & train. The list matches [aaif.io/projects](https://aaif.io/projects); stages come from the [technical committee table](https://github.com/aaif/technical-committee).
 - **16 documented links, 1 example and 2 open seams.** A documented link is stated in a project's docs. An example is a mention only. An open seam is an overlap no document settles.
 - **5 flows** that step through how the projects work together: a coding agent at work, through the gateway, agents talking to agents, train then serve, and an app calls a model.
+- **Which flow is mine?** One question, five answers: each answer lights a flow's path on the map and steps through it.
 - **Docs and repository** for each project, one click from its panel.
 
 ## Confirm your project
@@ -51,7 +52,7 @@ The script clones each source repository (shallow, into `.cache/repos`) and runs
 | --- | --- |
 | 1 · Sources | Every source repository is reachable, every source file exists, and every quote still appears in its file. |
 | 2 · Stages | Every stage matches the technical committee table, and the map has exactly the projects the table lists. |
-| 3 · Data | The data files are consistent: unique ids, links between real nodes, flow steps that name real links, complete project records. |
+| 3 · Data | The data files are consistent: unique ids, links between real nodes, flow steps that name real links, complete project records, and chooser answers that each play a real flow, one per flow. |
 
 It prints every test and exits non-zero if any fails. CI runs it on pushes to `main`, on pull requests and once a week; when the weekly run finds drift, it opens an issue labelled `drift`.
 
@@ -87,6 +88,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 | `data/projects.json` | Projects: stage, docs, repository, origin and date joined (only where a cited source states them), and map position |
 | `data/links.json` | Links: ends, kind, quote, source repository and path |
 | `data/flows.json` | Flows: ordered link ids with one caption each |
+| `data/chooser.json` | "Which flow is mine?": one question and one answer per flow |
 
 ## License
 

@@ -67,6 +67,11 @@ button { font: 500 14px/1 var(--body); color: var(--ink); background: var(--shee
 button:hover { border-color: var(--accent); }
 button:focus-visible, .nd:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--sheet); }
+.choices { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.choices button { width: 100%; text-align: left; line-height: 1.35; }
+#panel h2:focus { outline: none; }
+.choices .plays { display: block; margin-top: 4px; font: 400 12px/1.3 var(--mono); color: var(--muted); }
+.choices button:hover .plays, .choices button:focus-visible .plays { color: inherit; }
 #theme, #theme[aria-pressed="true"] { background: var(--sheet); border-color: var(--rule); color: var(--ink); }
 #theme:hover { border-color: var(--accent); }
 .toggle { margin-left: auto; display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
@@ -142,7 +147,7 @@ a { color: var(--accent); }
   <header>
     <span class="eyebrow">Agentic AI Foundation · 10 projects · Nov 2026</span>
     <h1>AAIF Stack Map</h1>
-    <p class="lede"><a href="https://aaif.io/projects" target="_blank" rel="noopener">Ten projects</a>, one map. The ten are the projects AAIF lists at <a href="https://aaif.io/projects" target="_blank" rel="noopener">aaif.io/projects</a>. Every documented line on it is a link one project's own documentation states, with the quote; examples and open seams are labelled. <strong>Click a project</strong> to read it, or <strong>play a flow</strong> to see how they work together.</p>
+    <p class="lede"><a href="https://aaif.io/projects" target="_blank" rel="noopener">Ten projects</a>, one map. The ten are the projects AAIF lists at <a href="https://aaif.io/projects" target="_blank" rel="noopener">aaif.io/projects</a>. Every documented line on it is a link one project's own documentation states, with the quote; examples and open seams are labelled. <strong>Click a project</strong> to read it, or <strong>play a flow</strong> to see how they work together.<span id="chooser-hint"> Not sure where to start? Ask <strong>Which flow is mine?</strong></span></p>
   </header>
 
   <p class="paths">These are some of the paths to discover relationships between the projects. <a href="https://github.com/Wolfe-Jam/aaif-stack-map/issues/new?template=share-a-path.yml" target="_blank" rel="noopener"><strong>Share yours.</strong></a></p>
@@ -211,6 +216,8 @@ a { color: var(--accent); }
 (async function () {
   const load = f => fetch('data/' + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); });
   let P, L, F;
+  // The chooser is optional: without its file the map still works and its button is left out.
+  const chooserData = load('chooser.json').catch(() => null);
   try { [P, L, F] = await Promise.all([load('projects.json'), load('links.json'), load('flows.json')]); }
   catch (err) { document.getElementById('panel').innerHTML = '<h2>Map data did not load</h2><p>Serve this folder over HTTP (for example <code>bunx serve .</code>) instead of opening the file directly.</p>'; throw err; }
   const NODES = P.nodes.map(n => ({ ...n, ext: !!n.outside, repo: n.repo ? 'https://github.com/' + n.repo : undefined }));
@@ -221,6 +228,10 @@ a { color: var(--accent); }
   const FLOWS = Object.fromEntries(Object.entries(F.flows).map(([k, f]) => [k, { name: f.name, steps: f.steps.map(s => [s.link, s.caption]) }]));
   // One button per flow in data/flows.json, so a new flow needs no change here.
   const seamsToggle = document.getElementById('seams').closest('label');
+  // "Which flow is mine?": one question from data/chooser.json; each answer plays a flow.
+  const chooserBtn = document.createElement('button');
+  chooserBtn.type = 'button'; chooserBtn.id = 'chooser'; chooserBtn.setAttribute('aria-pressed', 'false'); chooserBtn.textContent = 'Which flow is mine?';
+  let C = null; // set when data/chooser.json arrives and checks out; the map never waits for it
   for (const [k, f] of Object.entries(FLOWS)) {
     const b = document.createElement('button');
     b.type = 'button'; b.id = 'f-' + k; b.dataset.flow = k; b.setAttribute('aria-pressed', 'false'); b.textContent = f.name;
@@ -323,6 +334,7 @@ a { color: var(--accent); }
   let flow = null, step = 0;
   function setFlow(key) {
     flow = key; step = 0;
+    chooserBtn.setAttribute('aria-pressed', 'false');
     document.querySelectorAll('[data-flow]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.flow === key)));
   }
   // focusStepper: after a step, keep keyboard focus on the stepper instead of losing it to the page.
@@ -341,6 +353,48 @@ a { color: var(--accent); }
     if (focusStepper) document.getElementById('next').focus();
   }
   document.querySelectorAll('[data-flow]').forEach(b => b.addEventListener('click', () => { setFlow(b.dataset.flow); renderFlow(true); reveal(); }));
+
+  // The chooser: pointing at (or tabbing to) an answer lights that flow's whole path; choosing it plays the flow.
+  // A preview only highlights: it never changes the "Show open seams" setting (a hidden seam stays hidden).
+  function preview(key) {
+    const ids = FLOWS[key].steps.map(s => s[0]).filter(id => seamsBox.checked || !EDGES.find(x => x.id === id).seam);
+    highlight([...new Set(ids.flatMap(id => { const x = EDGES.find(y => y.id === id); return [x.a, x.b]; }))], ids);
+  }
+  // Previewing by pointing only makes sense when the map and the panel sit side by side and a mouse is in use.
+  const sideBySide = () => matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(max-width: 960px)').matches;
+  // fromKeyboard: opened with Enter or Space (click detail 0), so focus goes to the first answer;
+  // a mouse open focuses the heading, so the first Tab reaches answer 1 and a stray Enter plays nothing.
+  function showChooser(fromKeyboard) {
+    setFlow(null);
+    highlight([], []);
+    chooserBtn.setAttribute('aria-pressed', 'true');
+    const hint = sideBySide()
+      ? 'Choose one to step through its path on the map. To light a path first, point at an answer or move to it with Tab.'
+      : 'Choose one to step through its path on the map.';
+    panel.innerHTML = `<p class="sub">Which flow is mine?</p><h2 tabindex="-1">${esc(C.question)}</h2><p>${hint}</p>` +
+      `<ul class="choices">${C.answers.map(a => `<li><button type="button" data-choice="${esc(a.flow)}" aria-label="${esc(a.label)}. Plays: ${esc(FLOWS[a.flow].name)}.">${esc(a.label)}<span class="plays" aria-hidden="true">Plays: ${esc(FLOWS[a.flow].name)}</span></button></li>`).join('')}</ul>`;
+    const list = panel.querySelector('.choices');
+    // Which path to show when nothing is being pointed at: the hovered answer, else the keyboard-focused one.
+    // When nothing new is pointed at: after the mouse moves, the hovered answer wins; after Tab, the focused one.
+    const settle = focusFirst => {
+      if (!list.isConnected) return; // the panel moved on (a flow started): leave its highlight alone
+      const hov = list.querySelector('[data-choice]:hover'), foc = list.querySelector('[data-choice]:focus-visible');
+      const b = focusFirst ? foc || hov : hov || foc;
+      if (b) preview(b.dataset.choice); else highlight([], []);
+    };
+    list.querySelectorAll('[data-choice]').forEach(b => {
+      const key = b.dataset.choice;
+      b.addEventListener('mouseenter', () => { if (sideBySide()) preview(key); });
+      b.addEventListener('mouseleave', () => settle(false));
+      b.addEventListener('focus', () => { if (b.matches(':focus-visible')) preview(key); });
+      b.addEventListener('click', () => { setFlow(key); renderFlow(true); reveal(); });
+    });
+    // Run after the focus change settles: removing the panel also fires focusout.
+    list.addEventListener('focusout', () => setTimeout(() => settle(true), 0));
+    (fromKeyboard ? list.querySelector('[data-choice]') : panel.querySelector('h2')).focus({ preventScroll: true });
+    if (!sideBySide()) reveal();
+  }
+  chooserBtn.addEventListener('click', ev => showChooser(ev.detail === 0));
 
   // The overview's sentence about recently added links, from the data's "added" dates.
   function addedNote() {
@@ -370,6 +424,17 @@ a { color: var(--accent); }
 
   overview();
   applySeams();
+
+  // The chooser's button appears only once its file has loaded and every answer plays a real flow.
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const str = v => typeof v === 'string' && v.trim() !== '';
+  chooserData.then(data => {
+    const ok = !!(data && str(data.question) && Array.isArray(data.answers) && data.answers.length &&
+      data.answers.every(a => a && str(a.label) && str(a.flow) && has(F.flows, a.flow)));
+    if (!ok) { document.getElementById('chooser-hint')?.remove(); return; }
+    C = data;
+    (document.querySelector('[data-flow]') || seamsToggle).before(chooserBtn);
+  });
 })();
 </script>
 </body>
