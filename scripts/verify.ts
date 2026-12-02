@@ -103,10 +103,10 @@ for (const [key, f] of Object.entries(flows)) {
 // data/chooser.json: "Which flow is mine?" Every answer plays a real flow, and every flow has an answer.
 record(3, "chooser: data/chooser.json reads as JSON", chooserError === "", chooserError || "ok");
 const answers = (Array.isArray(chooser.answers) ? chooser.answers : []).map(a => a ?? {});
-record(3, "chooser: has a question and a list of answers", !!chooser.question?.trim() && answers.length > 0, `${answers.length} answers`);
+record(3, "chooser: has a question and a list of answers", typeof chooser.question === "string" && chooser.question.trim() !== "" && answers.length > 0, `${answers.length} answers`);
 for (const [i, a] of answers.entries()) {
-  const name = a.label?.trim() ? a.label : `answer ${i + 1}`;
-  record(3, `chooser "${name}": has a label`, typeof a.label === "string" && a.label.trim() !== "", a.label ?? "(none)");
+  const name = typeof a.label === "string" && a.label.trim() ? a.label : `answer ${i + 1}`;
+  record(3, `chooser "${name}": has a label`, typeof a.label === "string" && a.label.trim() !== "", String(a.label ?? "(none)"));
   record(3, `chooser "${name}": plays a real flow`, typeof a.flow === "string" && Object.hasOwn(flows, a.flow), String(a.flow));
 }
 const repeated = answers.map(a => a.flow).filter((f, i, all) => all.indexOf(f) !== i);

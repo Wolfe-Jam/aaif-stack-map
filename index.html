@@ -231,12 +231,7 @@ a { color: var(--accent); }
   // "Which flow is mine?": one question from data/chooser.json; each answer plays a flow.
   const chooserBtn = document.createElement('button');
   chooserBtn.type = 'button'; chooserBtn.id = 'chooser'; chooserBtn.setAttribute('aria-pressed', 'false'); chooserBtn.textContent = 'Which flow is mine?';
-  const C = await chooserData;
-  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  const str = v => typeof v === 'string' && v.trim() !== '';
-  const chooserOk = !!(C && str(C.question) && Array.isArray(C.answers) && C.answers.length &&
-    C.answers.every(a => a && str(a.label) && str(a.flow) && has(F.flows, a.flow)));
-  if (chooserOk) seamsToggle.before(chooserBtn); else document.getElementById('chooser-hint')?.remove();
+  let C = null; // set when data/chooser.json arrives and checks out; the map never waits for it
   for (const [k, f] of Object.entries(FLOWS)) {
     const b = document.createElement('button');
     b.type = 'button'; b.id = 'f-' + k; b.dataset.flow = k; b.setAttribute('aria-pressed', 'false'); b.textContent = f.name;
@@ -365,38 +360,39 @@ a { color: var(--accent); }
     const ids = FLOWS[key].steps.map(s => s[0]).filter(id => seamsBox.checked || !EDGES.find(x => x.id === id).seam);
     highlight([...new Set(ids.flatMap(id => { const x = EDGES.find(y => y.id === id); return [x.a, x.b]; }))], ids);
   }
-  const finePointer = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
+  // Previewing by pointing only makes sense when the map and the panel sit side by side and a mouse is in use.
+  const sideBySide = () => matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(max-width: 960px)').matches;
   // fromKeyboard: opened with Enter or Space (click detail 0), so focus goes to the first answer;
   // a mouse open focuses the heading, so the first Tab reaches answer 1 and a stray Enter plays nothing.
   function showChooser(fromKeyboard) {
     setFlow(null);
     highlight([], []);
     chooserBtn.setAttribute('aria-pressed', 'true');
-    const hint = finePointer()
+    const hint = sideBySide()
       ? 'Choose one to step through its path on the map. To light a path first, point at an answer or move to it with Tab.'
       : 'Choose one to step through its path on the map.';
     panel.innerHTML = `<p class="sub">Which flow is mine?</p><h2 tabindex="-1">${esc(C.question)}</h2><p>${hint}</p>` +
       `<ul class="choices">${C.answers.map(a => `<li><button type="button" data-choice="${esc(a.flow)}" aria-label="${esc(a.label)}. Plays: ${esc(FLOWS[a.flow].name)}.">${esc(a.label)}<span class="plays" aria-hidden="true">Plays: ${esc(FLOWS[a.flow].name)}</span></button></li>`).join('')}</ul>`;
     const list = panel.querySelector('.choices');
     // Which path to show when nothing is being pointed at: the hovered answer, else the keyboard-focused one.
-    const settle = () => {
+    // When nothing new is pointed at: after the mouse moves, the hovered answer wins; after Tab, the focused one.
+    const settle = focusFirst => {
       if (!list.isConnected) return; // the panel moved on (a flow started): leave its highlight alone
-      const b = list.querySelector('[data-choice]:hover') || list.querySelector('[data-choice]:focus-visible');
+      const hov = list.querySelector('[data-choice]:hover'), foc = list.querySelector('[data-choice]:focus-visible');
+      const b = focusFirst ? foc || hov : hov || foc;
       if (b) preview(b.dataset.choice); else highlight([], []);
     };
     list.querySelectorAll('[data-choice]').forEach(b => {
       const key = b.dataset.choice;
-      b.addEventListener('mouseenter', () => preview(key));
+      b.addEventListener('mouseenter', () => { if (sideBySide()) preview(key); });
+      b.addEventListener('mouseleave', () => settle(false));
       b.addEventListener('focus', () => { if (b.matches(':focus-visible')) preview(key); });
       b.addEventListener('click', () => { setFlow(key); renderFlow(true); reveal(); });
     });
-    list.addEventListener('mouseleave', settle);
     // Run after the focus change settles: removing the panel also fires focusout.
-    list.addEventListener('focusout', () => setTimeout(settle, 0));
+    list.addEventListener('focusout', () => setTimeout(() => settle(true), 0));
     (fromKeyboard ? list.querySelector('[data-choice]') : panel.querySelector('h2')).focus({ preventScroll: true });
-    if (!finePointer()) reveal();
-    // With a mouse on the stacked layout, show the answers but keep the bottom of the map in view.
-    else if (panel.getBoundingClientRect().top > window.innerHeight * 0.6) panel.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (!sideBySide()) reveal();
   }
   chooserBtn.addEventListener('click', ev => showChooser(ev.detail === 0));
 
@@ -428,6 +424,17 @@ a { color: var(--accent); }
 
   overview();
   applySeams();
+
+  // The chooser's button appears only once its file has loaded and every answer plays a real flow.
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const str = v => typeof v === 'string' && v.trim() !== '';
+  chooserData.then(data => {
+    const ok = !!(data && str(data.question) && Array.isArray(data.answers) && data.answers.length &&
+      data.answers.every(a => a && str(a.label) && str(a.flow) && has(F.flows, a.flow)));
+    if (!ok) { document.getElementById('chooser-hint')?.remove(); return; }
+    C = data;
+    (document.querySelector('[data-flow]') || seamsToggle).before(chooserBtn);
+  });
 })();
 </script>
 </body>
