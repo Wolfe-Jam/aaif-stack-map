@@ -19,7 +19,7 @@ interface Node {
 interface Flow { name: string; steps: { link: string; caption: string }[] }
 interface Cite { repo?: string; path?: string; quote?: string }
 interface LessonStep { try?: string; expect?: string; note?: string; cite?: Cite[] }
-interface Lesson { needs?: string; steps?: Record<string, LessonStep>; finally?: { try?: string; note?: string } }
+interface Lesson { needs?: string; steps?: Record<string, LessonStep>; finally?: { label?: string; try?: string; note?: string } }
 type Tier = 1 | 2 | 3 | 4;
 interface Result { tier: Tier; name: string; pass: boolean; detail: string }
 
@@ -127,6 +127,14 @@ for (const [key, lesson] of Object.entries(lessons)) {
   const flow = Object.hasOwn(flows, key) ? flows[key] : undefined;
   record(3, `lesson ${key}: is a flow`, flow !== undefined, flow ? flow.name : "no flow with this key");
   const stepLinks = new Set(flow ? flow.steps.map(s => s.link) : []);
+  const given = new Set(Object.keys(lesson?.steps ?? {}));
+  const uncovered = [...stepLinks].filter(id => !given.has(id));
+  record(3, `lesson ${key}: every step of the flow has a lesson step`, flow !== undefined && uncovered.length === 0, uncovered.length ? `no lesson step for: ${uncovered.join(", ")}` : `${given.size} steps`);
+  if (lesson?.finally !== undefined) {
+    const f = lesson.finally as { label?: unknown; try?: unknown };
+    const ok = typeof f.label === "string" && f.label.trim() !== "" && typeof f.try === "string" && f.try.trim() !== "";
+    record(3, `lesson ${key}: finally has a label and commands`, ok, ok ? String(f.label) : "label or try missing");
+  }
   for (const [link, st] of Object.entries(lesson?.steps ?? {})) {
     record(3, `lesson ${key} › ${link}: a step of the flow`, stepLinks.has(link), link);
     const ok = typeof st?.try === "string" && st.try.trim() !== "" && typeof st?.expect === "string" && st.expect.trim() !== "";
@@ -218,6 +226,7 @@ if (runLessons) {
   const { tmpdir } = await import("node:os");
   for (const [key, lesson] of Object.entries(lessons)) {
     const dir = mkdtempSync(join(tmpdir(), `lesson-${key}-`));
+    try {
     const order = (flows[key]?.steps ?? []).map(s => s.link).filter((id, i, all) => all.indexOf(id) === i);
     for (const link of order) {
       const st = lesson?.steps?.[link];
@@ -226,10 +235,10 @@ if (runLessons) {
       const p = Bun.spawnSync(["bash", "-euo", "pipefail", "-c", st.try], { cwd: dir, stdout: "pipe", stderr: "pipe", timeout: 600_000 });
       const out = p.stdout.toString() + p.stderr.toString(), secs = ((Date.now() - started) / 1000).toFixed(1);
       const pass = p.exitCode === 0 && out.includes(st.expect);
-      const why = p.exitCode !== 0 ? `exit ${p.exitCode}: ${out.trim().split("\n").slice(-2).join(" / ").slice(0, 160)}` : pass ? `${secs}s` : `output lacks "${st.expect}"`;
+      const why = p.exitCode === null ? `timed out after 600s` : p.exitCode !== 0 ? `exit ${p.exitCode}: ${out.trim().split("\n").slice(-2).join(" / ").slice(0, 160)}` : pass ? `${secs}s` : `output lacks "${st.expect}"`;
       record(4, `lesson ${key} › ${link}: runs and prints what it says`, pass, why);
     }
-    rmSync(dir, { recursive: true, force: true });
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   }
 }
 

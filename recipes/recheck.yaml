@@ -3,11 +3,11 @@ title: Recheck the AAIF stack map
 description: Runs the verify script against every AAIF project repository, explains any drift, and proposes data-file fixes backed by quotes from the projects' own documentation.
 instructions: |
   You are maintaining the AAIF stack map in this repository. Read AGENTS.md first and follow it.
-  The map's claims live in data/projects.json, data/links.json and data/flows.json; data/chooser.json has one answer per flow.
+  The map's claims live in data/projects.json, data/links.json and data/flows.json; data/chooser.json has one answer per flow; data/lessons.json holds runnable lessons on the flows.
   Never invent a quote or a stage. Every fix must come from a file in the project's own repository,
   and stages come only from the aaif/technical-committee project table.
 prompt: |
-  1. Run `bun install` if node_modules is missing, then run `bun scripts/verify.ts --json report.json`.
+  1. Run `bun install` if node_modules is missing, then run `bun scripts/verify.ts --lessons --json report.json`.
   2. If every test passes, report the full test output, every line, not a summary, and stop.
   3. For each failing test:
      - Quote not found: search the same repository for the current wording. The cache under .cache/repos
@@ -25,7 +25,7 @@ prompt: |
      - Lesson step fails (with --lessons): run the step by hand in an empty folder. If a pinned tool's output
        changed, update that step's `try` or `expect` in data/lessons.json to what the tool now prints, and say
        why. Never loosen an `expect` to make it pass. A cited quote that is gone is fixed like a link quote.
-  4. Run `bun scripts/verify.ts` again and report the full output.
+  4. Run `bun scripts/verify.ts --lessons` again and report the full output.
   5. Summarize each change: the test that failed, the file you changed, and the quote or table row that justifies it.
      Do not commit; leave the changes for review.
 extensions:

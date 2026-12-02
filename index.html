@@ -225,7 +225,7 @@ a { color: var(--accent); }
   const chooserData = load('chooser.json').catch(() => null);
   // Lessons are optional too: a flow with one shows a Try it block on each step.
   let LESSONS = {};
-  load('lessons.json').then(d => { LESSONS = (d && d.lessons) || {}; if (flow) renderFlow(false); }).catch(() => {});
+  const lessonsReady = load('lessons.json').then(d => { LESSONS = (d && d.lessons) || {}; }).catch(() => {});
   try { [P, L, F] = await Promise.all([load('projects.json'), load('links.json'), load('flows.json')]); }
   catch (err) { document.getElementById('panel').innerHTML = '<h2>Map data did not load</h2><p>Serve this folder over HTTP (for example <code>bunx serve .</code>) instead of opening the file directly.</p>'; throw err; }
   const NODES = P.nodes.map(n => ({ ...n, ext: !!n.outside, repo: n.repo ? 'https://github.com/' + n.repo : undefined }));
@@ -351,7 +351,7 @@ a { color: var(--accent); }
     const L = LESSONS[key], st = L && L.steps && L.steps[eid];
     if (!st || typeof st.try !== 'string') return '';
     const first = FLOWS[key].steps[0][0] === eid;
-    const fin = last && L.finally && L.finally.try ? `<p class="sub" style="margin-top:12px">Then, with goose and your own model</p><pre><code>${esc(L.finally.try)}</code></pre><p>${esc(L.finally.note || '')}</p>` : '';
+    const fin = last && L.finally && L.finally.try ? `<p class="sub" style="margin-top:12px">${esc(L.finally.label || 'Then')}</p><pre><code>${esc(L.finally.try)}</code></pre><p>${esc(L.finally.note || '')}</p>` : '';
     return `<div class="try"><p class="sub">Try it</p>${first && L.needs ? `<p style="margin:0 0 8px">${esc(L.needs)}</p>` : ''}<pre><code>${esc(st.try)}</code></pre>` +
       `<p>You should see: <code>${esc(st.expect || '')}</code></p>${st.note ? `<p>${esc(st.note)}</p>` : ''}${fin}</div>`;
   }
@@ -370,6 +370,8 @@ a { color: var(--accent); }
     if (focusStepper) document.getElementById('next').focus();
   }
   document.querySelectorAll('[data-flow]').forEach(b => b.addEventListener('click', () => { setFlow(b.dataset.flow); renderFlow(true); reveal(); }));
+  // Lessons can arrive after a flow is already open: redraw it once, so its Try it block appears.
+  lessonsReady.then(() => { if (flow) renderFlow(false); });
 
   // The chooser: pointing at (or tabbing to) an answer lights that flow's whole path; choosing it plays the flow.
   // A preview only highlights: it never changes the "Show open seams" setting (a hidden seam stays hidden).
