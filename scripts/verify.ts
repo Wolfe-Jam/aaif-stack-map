@@ -35,7 +35,10 @@ const readJson = <T>(file: string): T => JSON.parse(readFileSync(join(ROOT, "dat
 const { nodes } = readJson<{ nodes: Node[] }>("projects.json");
 const { links } = readJson<{ links: Link[] }>("links.json");
 const { flows } = readJson<{ flows: Record<string, Flow> }>("flows.json");
-const chooser = readJson<{ question?: string; answers?: { label?: string; flow?: string }[] }>("chooser.json");
+type Chooser = { question?: string; answers?: ({ label?: string; flow?: string } | null)[] };
+let chooser: Chooser = {};
+let chooserError = "";
+try { chooser = readJson<Chooser>("chooser.json") ?? {}; } catch (err) { chooserError = (err as Error).message.split("\n")[0] ?? "unreadable"; }
 
 const results: Result[] = [];
 const record = (tier: Tier, name: string, pass: boolean, detail = ""): void => { results.push({ tier, name, pass, detail }); };
@@ -98,11 +101,13 @@ for (const [key, f] of Object.entries(flows)) {
   record(3, `flow ${key}: every step names a link`, missing.length === 0, missing.length ? `unknown: ${missing.join(", ")}` : `${f.steps.length} steps`);
 }
 // data/chooser.json: "Which flow is mine?" Every answer plays a real flow, and every flow has an answer.
-const answers = Array.isArray(chooser.answers) ? chooser.answers : [];
+record(3, "chooser: data/chooser.json reads as JSON", chooserError === "", chooserError || "ok");
+const answers = (Array.isArray(chooser.answers) ? chooser.answers : []).map(a => a ?? {});
 record(3, "chooser: has a question and a list of answers", !!chooser.question?.trim() && answers.length > 0, `${answers.length} answers`);
-for (const a of answers) {
-  record(3, `chooser "${a.label}": has a label`, typeof a.label === "string" && a.label.trim() !== "", a.label ?? "(none)");
-  record(3, `chooser "${a.label}": plays a real flow`, typeof a.flow === "string" && Object.hasOwn(flows, a.flow), String(a.flow));
+for (const [i, a] of answers.entries()) {
+  const name = a.label?.trim() ? a.label : `answer ${i + 1}`;
+  record(3, `chooser "${name}": has a label`, typeof a.label === "string" && a.label.trim() !== "", a.label ?? "(none)");
+  record(3, `chooser "${name}": plays a real flow`, typeof a.flow === "string" && Object.hasOwn(flows, a.flow), String(a.flow));
 }
 const repeated = answers.map(a => a.flow).filter((f, i, all) => all.indexOf(f) !== i);
 record(3, "chooser: one answer per flow", repeated.length === 0, repeated.length ? `repeated: ${[...new Set(repeated)].join(", ")}` : "no repeats");

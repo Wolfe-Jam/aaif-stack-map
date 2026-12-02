@@ -5,6 +5,6 @@
     { "label": "An app that calls models from more than one provider", "flow": "model" },
     { "label": "Agents that talk to other agents", "flow": "a2a" },
     { "label": "One place to route agent traffic to models and tools", "flow": "gateway" },
-    { "label": "Training an agent in an environment, then serving its tools over MCP", "flow": "train" }
+    { "label": "A training environment for agents that also serves them tools", "flow": "train" }
   ]
 }
