@@ -63,3 +63,45 @@ jobs:
         with:
           name: verify-report
           path: report.json
+
+  # Writes the last passing run on main to the `verified` branch; the page shows it as "Last passing check".
+  # A separate job, because verify runs the lessons' npx and uvx packages and must not hold a write token.
+  publish:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: publish-verified
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: verify-report
+          path: ${{ runner.temp }}/report
+      - name: Commit the result to the verified branch
+        run: |
+          if git ls-remote --exit-code --heads origin verified >/dev/null; then
+            git fetch --depth 1 origin verified
+            git checkout -B verified FETCH_HEAD
+          else
+            git checkout --orphan verified
+            git rm -rfq .
+          fi
+          # A report without a date, or with a failure, stops the job here and nothing is published.
+          jq -e --argjson run "$GITHUB_RUN_ID" --arg commit "$GITHUB_SHA" \
+            'if (.checked | type) == "string" and .passed > 0 and .failed == 0
+             then {checked, passed, total: .passed, run: $run, commit: $commit}
+             else error("report has no date or did not pass") end' \
+            "$RUNNER_TEMP/report/report.json" > "$RUNNER_TEMP/new.json"
+          # Rerunning an old run must not replace a newer result.
+          if [ -f verified.json ] && jq -e --slurpfile new "$RUNNER_TEMP/new.json" '.checked >= $new[0].checked' verified.json >/dev/null; then
+            echo "The verified branch already has this result or a newer one."
+            exit 0
+          fi
+          cp "$RUNNER_TEMP/new.json" verified.json
+          cat verified.json
+          git add verified.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "verified: $(jq -r '"\(.passed)/\(.total) on \(.checked[:10])"' verified.json)"
+          git push origin verified

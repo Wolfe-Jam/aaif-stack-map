@@ -56,7 +56,7 @@ The script clones each source repository (shallow, into `.cache/repos`) and runs
 | 3 · Data | The data files are consistent: unique ids, links between real nodes, flow steps that name real links, complete project records, and chooser answers that each play a real flow, one per flow. |
 | 4 · Lessons | With `--lessons` (CI always): every lesson step runs as written in a fresh folder and prints the line it says it prints. |
 
-It prints every test and exits non-zero if any fails. CI runs it on pushes to `main`, on pull requests and once a week; when the weekly run finds drift, it opens an issue labelled `drift`.
+It prints every test and exits non-zero if any fails. CI runs it on pushes to `main`, on pull requests and once a week; when the weekly run finds drift, it opens an issue labelled `drift`. Each passing run on `main` is recorded in `verified.json` on the [`verified`](https://github.com/Wolfe-Jam/aaif-stack-map/tree/verified) branch, and the page shows it as "Last passing check".
 
 ## Contribute
 

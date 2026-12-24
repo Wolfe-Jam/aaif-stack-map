@@ -153,6 +153,7 @@ a { color: var(--accent); }
     <span class="eyebrow">Agentic AI Foundation · 10 projects · Nov 2026</span>
     <h1>AAIF Stack Map</h1>
     <p class="lede"><a href="https://aaif.io/projects" target="_blank" rel="noopener">Ten projects</a>, one map. The ten are the projects AAIF lists at <a href="https://aaif.io/projects" target="_blank" rel="noopener">aaif.io/projects</a>. Every documented line on it is a link one project's own documentation states, with the quote; examples and open seams are labelled. <strong>Click a project</strong> to read it, or <strong>play a flow</strong> to see how they work together.<span id="chooser-hint"> Not sure where to start? Ask <strong>Which flow is mine?</strong></span></p>
+    <p class="note" id="verified" hidden></p>
   </header>
 
   <p class="paths">These are some of the paths to discover relationships between the projects. <a href="https://github.com/Wolfe-Jam/aaif-stack-map/issues/new?template=share-a-path.yml" target="_blank" rel="noopener"><strong>Share yours.</strong></a></p>
@@ -214,7 +215,7 @@ a { color: var(--accent); }
       </ul>
     </section>
   </div>
-  <p class="note">A community map by James Wolfe, AAIF Ambassador, built from each project's own documentation. Quotes checked against each repository's main branch on Nov 3, 2026; the ten-project list matches aaif.io/projects on the same day. That page still links goose at block/goose and OpenEnv at huggingface/OpenEnv; this map uses the current repositories, aaif-goose/goose and openenv/OpenEnv. A line appears only when a project's own documentation states the link. Lines marked “new” were added in that check.</p>
+  <p class="note">A community map by James Wolfe, AAIF Ambassador, built from each project's own documentation. Quotes first checked against each repository's main branch on Nov 3, 2026; the ten-project list matches aaif.io/projects on the same day. That page still links goose at block/goose and OpenEnv at huggingface/OpenEnv; this map uses the current repositories, aaif-goose/goose and openenv/OpenEnv. A line appears only when a project's own documentation states the link. Lines marked “new” were added in that check.</p>
 </div>
 
 <script>
@@ -226,6 +227,17 @@ a { color: var(--accent); }
   // Lessons are optional too: a flow with one shows a Try it block on each step.
   let LESSONS = {};
   const lessonsReady = load('lessons.json').then(d => { LESSONS = (d && d.lessons) || {}; }).catch(() => {});
+  // The last passing check is optional too: the verify workflow writes it to the `verified` branch.
+  // Only the published site shows it: a fork or a local copy may hold data that run never checked.
+  if (location.hostname === 'wolfe-jam.github.io') fetch('https://raw.githubusercontent.com/Wolfe-Jam/aaif-stack-map/verified/verified.json').then(r => r.ok ? r.json() : null).then(v => {
+    if (!v || typeof v.checked !== 'string' || ![v.passed, v.total, v.run].every(n => Number.isInteger(n) && n > 0) || v.passed !== v.total) return;
+    const day = new Date(v.checked), days = Math.floor((Date.now() - day) / 864e5);
+    if (!(days >= 0)) return;
+    const when = day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+    const p = document.getElementById('verified');
+    p.innerHTML = `Last passing check: ${when}${days > 10 ? ` (${days} days ago)` : ''}, <a href="https://github.com/Wolfe-Jam/aaif-stack-map/actions/runs/${v.run}" target="_blank" rel="noopener">${v.passed} of ${v.total}</a>.`;
+    p.hidden = false;
+  }).catch(() => {});
   try { [P, L, F] = await Promise.all([load('projects.json'), load('links.json'), load('flows.json')]); }
   catch (err) { document.getElementById('panel').innerHTML = '<h2>Map data did not load</h2><p>Serve this folder over HTTP (for example <code>bunx serve .</code>) instead of opening the file directly.</p>'; throw err; }
   const NODES = P.nodes.map(n => ({ ...n, ext: !!n.outside, repo: n.repo ? 'https://github.com/' + n.repo : undefined }));
