@@ -63,3 +63,36 @@ jobs:
         with:
           name: verify-report
           path: report.json
+
+  # Writes the last passing run on main to the `verified` branch; the page shows it as "Last verified".
+  # A separate job, because verify runs the lessons' npx and uvx packages and must not hold a write token.
+  publish:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: publish-verified
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: verify-report
+          path: ${{ runner.temp }}/report
+      - name: Commit the result to the verified branch
+        run: |
+          if git ls-remote --exit-code --heads origin verified >/dev/null; then
+            git fetch --depth 1 origin verified
+            git checkout -B verified FETCH_HEAD
+          else
+            git checkout --orphan verified
+            git rm -rfq .
+          fi
+          jq --argjson run "$GITHUB_RUN_ID" --arg commit "$GITHUB_SHA" \
+            '{checked, passed, total: (.passed + .failed), run: $run, commit: $commit}' \
+            "$RUNNER_TEMP/report/report.json" > verified.json
+          cat verified.json
+          git add verified.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "verified: $(jq -r '"\(.passed)/\(.total) on \(.checked[:10])"' verified.json)"
+          git push origin verified

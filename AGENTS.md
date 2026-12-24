@@ -27,6 +27,7 @@ bunx tsc --noEmit        # typecheck the verify script
 - `data/chooser.json`: "Which flow is mine?", one question whose answers each play a flow. Every flow needs an answer; the verify script checks it.
 - `index.html`: the page. It reads the five data files. The page works without the chooser's (its button is left out) or the lessons' (no Try it blocks); the verify script requires both. A few sentences on it state counts and dates; CONTRIBUTING lists them.
 - `scripts/verify.ts`: checks every claim against the source repositories.
+- `verified` branch: `verified.json`, the last passing verify run on `main` (date, count, run). The workflow writes it and the page shows it as "Last verified"; the page works without it. Never edit it by hand.
 - `assets/`: the link card (`og.png`, a picture of the map) and the icons. The card goes stale when projects or links change.
 - `project.faf`: the repository's facts (what it is, who it's for, stack, hosting, how it works) as structured YAML, for agents that read it.
 
