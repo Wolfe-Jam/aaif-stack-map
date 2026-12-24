@@ -227,13 +227,15 @@ a { color: var(--accent); }
   // Lessons are optional too: a flow with one shows a Try it block on each step.
   let LESSONS = {};
   const lessonsReady = load('lessons.json').then(d => { LESSONS = (d && d.lessons) || {}; }).catch(() => {});
-  // "Last verified" is optional too: the verify workflow writes the last passing run on main to the `verified` branch.
-  fetch('https://raw.githubusercontent.com/Wolfe-Jam/aaif-stack-map/verified/verified.json').then(r => r.ok ? r.json() : null).then(v => {
-    const day = v && new Date(v.checked);
-    if (!v || isNaN(day) || ![v.passed, v.total, v.run].every(Number.isInteger) || v.passed !== v.total) return;
+  // The last passing check is optional too: the verify workflow writes it to the `verified` branch.
+  // Only the published site shows it: a fork or a local copy may hold data that run never checked.
+  if (location.hostname === 'wolfe-jam.github.io') fetch('https://raw.githubusercontent.com/Wolfe-Jam/aaif-stack-map/verified/verified.json').then(r => r.ok ? r.json() : null).then(v => {
+    if (!v || typeof v.checked !== 'string' || ![v.passed, v.total, v.run].every(n => Number.isInteger(n) && n > 0) || v.passed !== v.total) return;
+    const day = new Date(v.checked), days = Math.floor((Date.now() - day) / 864e5);
+    if (!(days >= 0)) return;
     const when = day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
     const p = document.getElementById('verified');
-    p.innerHTML = `Last verified ${when}: <a href="https://github.com/Wolfe-Jam/aaif-stack-map/actions/runs/${v.run}">${v.passed} of ${v.total} checks passed</a>. Every quote is checked against its project's own repository each week.`;
+    p.innerHTML = `Last passing check: ${when}${days > 10 ? ` (${days} days ago)` : ''}, <a href="https://github.com/Wolfe-Jam/aaif-stack-map/actions/runs/${v.run}" target="_blank" rel="noopener">${v.passed} of ${v.total}</a>.`;
     p.hidden = false;
   }).catch(() => {});
   try { [P, L, F] = await Promise.all([load('projects.json'), load('links.json'), load('flows.json')]); }
